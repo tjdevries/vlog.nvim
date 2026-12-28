@@ -129,23 +129,27 @@ log.new = function(config, standalone)
     end
   end
 
+  local make_fmt_string = function(fmt, ...)
+    local n = select('#', ...)
+    local inspected = {}
+    for j = 1, n do
+      local v = select(j, ...)
+      inspected[j] = vim.inspect(v)
+    end
+    return string.format(fmt, unpack(inspected, 1, n))
+  end
+
   for i, x in ipairs(config.modes) do
     obj[x.name] = function(...)
       return log_at_level(i, x, make_string, ...)
     end
 
-    obj[("fmt_%s" ):format(x.name)] = function()
-      return log_at_level(i, x, function(...)
-        local passed = {...}
-        local fmt = table.remove(passed, 1)
-        local inspected = {}
-        for _, v in ipairs(passed) do
-          table.insert(inspected, vim.inspect(v))
-        end
-        return string.format(fmt, unpack(inspected))
-      end)
+    obj[("fmt_%s" ):format(x.name)] = function(...)
+      return log_at_level(i, x, make_fmt_string, ...)
     end
   end
+
+  return obj
 end
 
 log.new(default_config, true)
